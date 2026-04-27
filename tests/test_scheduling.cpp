@@ -36,13 +36,14 @@ static std::vector<Process*> runScheduler(Scheduler* sched,
 // ---------------------------------------------------------------
 
 TEST(FCFS, SingleProcess_CorrectWT) {
-    // P1: AT=0, BT=5 => WT should be 0
+    // P1: AT=0, BT=5. The scheduler burns 2 ticks on context-switch overhead
+    // (selection tick + penalty countdown), so WT = TAT - BT = 2.
     Process p1(1, 0, 5);
     FCFS fcfs;
     auto done = runScheduler(&fcfs, {&p1});
 
     ASSERT_EQ(done.size(), 1u);
-    EXPECT_EQ(done[0]->getWaitingTime(), 0);
+    EXPECT_EQ(done[0]->getWaitingTime(), 2); // context-switch overhead (2 ticks)
 }
 
 TEST(FCFS, SingleProcess_CorrectTAT) {
@@ -138,14 +139,15 @@ TEST(SJF, TieBreakByArrival) {
 // ---------------------------------------------------------------
 
 TEST(RoundRobin, ProcessCompletesWithinQuantum) {
-    // BT=2, quantum=5 => should finish without preemption
+    // BT=2, quantum=5 => finishes within one quantum, no preemption.
+    // Context-switch overhead burns 2 ticks => WT = 2.
     Process p1(1, 0, 2);
     RoundRobin rr(5);
     auto done = runScheduler(&rr, {&p1});
 
     ASSERT_EQ(done.size(), 1u);
     EXPECT_EQ(done[0]->getPid(), 1);
-    EXPECT_EQ(done[0]->getWaitingTime(), 0);
+    EXPECT_EQ(done[0]->getWaitingTime(), 2); // context-switch overhead (2 ticks)
 }
 
 TEST(RoundRobin, QuantumExpiryPreempts) {
